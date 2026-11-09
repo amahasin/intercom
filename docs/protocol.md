@@ -78,6 +78,9 @@ signature over the record exactly as received, then validate it against the sche
       "minimum": 0,
       "maximum": 9007199254740991
     },
+    "deaf": {
+      "type": "boolean"
+    },
     "ts": {
       "type": "integer",
       "minimum": 0,
@@ -19937,6 +19940,29 @@ Frames on the renderer's MessagePort. Commands go in as `req`, results come back
         }
       ]
     },
+    "discoveryPorts": {
+      "type": "object",
+      "properties": {
+        "listening": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "listening",
+        "total"
+      ]
+    },
     "onlinePeers": {
       "type": "integer",
       "minimum": 0,
@@ -20016,6 +20042,29 @@ Frames on the renderer's MessagePort. Commands go in as `req`, results come back
         {
           "type": "null"
         }
+      ]
+    },
+    "discoveryPorts": {
+      "type": "object",
+      "properties": {
+        "listening": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "listening",
+        "total"
       ]
     },
     "onlinePeers": {
@@ -20473,6 +20522,29 @@ Frames on the renderer's MessagePort. Commands go in as `req`, results come back
             {
               "type": "null"
             }
+          ]
+        },
+        "discoveryPorts": {
+          "type": "object",
+          "properties": {
+            "listening": {
+              "maxItems": 16,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "listening",
+            "total"
           ]
         },
         "onlinePeers": {
@@ -27923,6 +27995,29 @@ Frames on the renderer's MessagePort. Commands go in as `req`, results come back
         {
           "type": "null"
         }
+      ]
+    },
+    "discoveryPorts": {
+      "type": "object",
+      "properties": {
+        "listening": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "listening",
+        "total"
       ]
     },
     "onlinePeers": {

@@ -19,8 +19,20 @@ export interface DatagramSource {
   port: number;
 }
 
+/** Which of the beacon ports this PC could listen on (Windows may reserve some of them). */
+export interface DiscoveryReach {
+  /** The ports being listened on now. */
+  listening: number[];
+  /** Every port beacons go to (and that are tried for listening). */
+  total: number;
+  /** The port builds before 0.20.1 send to is among those listened on. */
+  legacy: boolean;
+}
+
 /** Sends and receives discovery beacons. Real driver: UDP multicast (M1). Tests: loopback hub. */
 export interface DiscoveryDriver {
+  /** Absent: the driver always hears everything (the loopback hub). */
+  reach?(): DiscoveryReach;
   /** Send one datagram to every reachable peer (multicast plus broadcast fallback). */
   send(datagram: Uint8Array): void;
   onDatagram(listener: (datagram: Uint8Array, from: DatagramSource) => void): () => void;

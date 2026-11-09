@@ -15,6 +15,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.20.1',
+    added: [],
+    improved: [],
+    fixed: [
+      {
+        title: 'InterCom could not start after a restart',
+        text: 'Some PCs showed “InterCom could not start” with “bind EACCES”: Windows had set aside the port InterCom listens on. InterCom now listens on several ports and starts whatever Windows reserves, with no change for you.',
+      },
+    ],
+  },
+  {
     version: '0.20.0',
     added: [
       {

@@ -368,6 +368,10 @@ export const NetworkStatus = z.object({
   publicNetwork: z.boolean(),
   discovery: z.enum(['off', 'ok', 'error']),
   linkPort: z.number().int().nullable(),
+  /** The beacon ports this PC could listen on (Windows reserves some at boot) out of all of them. */
+  discoveryPorts: z
+    .object({ listening: z.array(z.number().int()).max(16), total: z.number().int() })
+    .optional(),
   onlinePeers: z.number().int().nonnegative(),
   /** Peers whose beacons were rejected for clock skew over 30 s. */
   clockSkewPeers: z.number().int().nonnegative(),

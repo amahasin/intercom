@@ -138,8 +138,11 @@ export class TlsWsTransport implements Transport {
     try {
       return await listenOn(preferred);
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EADDRINUSE' || preferred === 0) throw err;
-      logger.info('link port in use; using a random port', { preferred });
+      // Taken by another program (EADDRINUSE), or reserved by Windows (EACCES: Hyper-V, WSL and
+      // Docker reserve blocks of ports at boot): colleagues learn the port from our beacon.
+      const code = (err as NodeJS.ErrnoException).code;
+      if ((code !== 'EADDRINUSE' && code !== 'EACCES') || preferred === 0) throw err;
+      logger.info('link port unavailable; using another port', { preferred, code });
       return await listenOn(0);
     }
   }

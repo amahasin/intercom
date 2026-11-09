@@ -757,7 +757,12 @@ export const strings = {
     exportDiagnostics: 'Save diagnostics file',
     diagnosticsSummary: (d: {
       app: { appVersion: string; profile: string };
-      network: { linkPort: number | null; onlinePeers: number; firewall: string };
+      network: {
+        linkPort: number | null;
+        onlinePeers: number;
+        firewall: string;
+        discoveryPorts?: { listening: number[]; total: number };
+      };
       interfaces: Array<{ name: string; address: string }>;
       peers: { known: number; online: number; remote: number; linked: number };
       envelopes: { carrying: number; outgoing: number };
@@ -770,6 +775,11 @@ export const strings = {
         `Version ${d.app.appVersion}, profile ${d.app.profile}`,
         `Addresses: ${d.interfaces.map((i) => `${i.address} (${i.name})`).join(', ') || 'none'}; link port ${d.network.linkPort ?? 'off'}`,
         `Firewall: ${d.network.firewall}`,
+        ...(d.network.discoveryPorts
+          ? [
+              `Listening for colleagues on ${d.network.discoveryPorts.listening.length} of ${d.network.discoveryPorts.total} ports (${d.network.discoveryPorts.listening.join(', ') || 'none: colleagues link to this PC'}); Windows reserves some at times`,
+            ]
+          : []),
         `Colleagues: ${d.peers.online} online of ${d.peers.known}, ${d.peers.remote} on other subnets, ${d.peers.linked} linked`,
         `Sealed messages carried for others: ${d.envelopes.carrying}; own waiting: ${d.envelopes.outgoing}`,
         `Large meetings: ${d.relay.capable ? 'can host' : 'cannot host'} (${d.relay.reason})${d.relay.hosting ? ', hosting now' : ''}`,

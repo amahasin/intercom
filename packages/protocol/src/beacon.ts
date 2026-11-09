@@ -4,6 +4,13 @@ import { PresenceState } from './presence.ts';
 
 export const BEACON_MULTICAST_GROUP = '239.255.77.77';
 export const BEACON_PORT = 47800;
+/**
+ * Every port a build sends its beacon to, and listens on (it needs just one). Windows reserves
+ * blocks of ports at boot (Hyper-V, WSL, Docker) and refuses to let a program listen on them, so
+ * one fixed port can fail on a PC; these are far apart, so that all of them are never reserved
+ * together. 47800 stays first: builds before 0.20.1 listen on it alone.
+ */
+export const BEACON_PORTS: readonly number[] = [47800, 38800, 29800, 24800, 56800];
 export const DEFAULT_LINK_PORT = 47801;
 export const BEACON_INTERVAL_MS = 5_000;
 export const PEER_OFFLINE_AFTER_MS = 15_000;
@@ -26,6 +33,11 @@ export const BeaconBody = z.object({
   profileVer: z.number().int().nonnegative(),
   /** When this PC's presence last changed (newer builds): "last seen 40 min ago" for someone away. */
   since: EpochMs.optional(),
+  /**
+   * This PC could listen on none of the beacon ports (Windows had reserved them all), so it
+   * cannot hear colleagues: they open a link to it, which then carries their presence.
+   */
+  deaf: z.boolean().optional(),
   ts: EpochMs,
 });
 export type BeaconBody = z.infer<typeof BeaconBody>;

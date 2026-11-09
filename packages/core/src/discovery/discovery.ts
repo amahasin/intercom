@@ -18,7 +18,7 @@ export interface DiscoveryServiceOptions {
   clock: Clock;
   logger: Logger;
   /** Current values for the next beacon. */
-  fields: () => Pick<BeaconBody, 'port' | 'presence' | 'inCall' | 'profileVer' | 'since'>;
+  fields: () => Pick<BeaconBody, 'port' | 'presence' | 'inCall' | 'profileVer' | 'since' | 'deaf'>;
   onBeacon: (
     beacon: SignedBeacon,
     spki: Buffer,

@@ -3684,6 +3684,12 @@ export class Core {
       ...this.hostStatus,
       discovery: this.network ? 'ok' : 'off',
       linkPort: this.network?.linkPort ?? null,
+      ...(this.network?.discoveryReach && {
+        discoveryPorts: {
+          listening: this.network.discoveryReach.listening,
+          total: this.network.discoveryReach.total,
+        },
+      }),
       onlinePeers: this.network?.directory.onlineCount() ?? 0,
       clockSkewPeers: this.network?.clockSkewPeers ?? 0,
       ...(this.network && { remoteOnline: this.network.remotePeersStatus().remoteOnline }),

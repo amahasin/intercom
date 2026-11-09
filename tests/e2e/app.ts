@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -126,8 +126,42 @@ export function lanArgs(
   ];
 }
 
+/**
+ * The UDP port ranges Windows reserves at boot (Hyper-V, WSL, Docker): a program that tries to
+ * listen on one gets EACCES. They differ on every PC and change at every start, so read them.
+ */
+let reservedUdp: Array<[number, number]> | undefined;
+function reservedUdpRanges(): Array<[number, number]> {
+  if (reservedUdp) return reservedUdp;
+  reservedUdp = [];
+  if (process.platform === 'win32') {
+    try {
+      const text = execFileSync(
+        'netsh',
+        ['int', 'ipv4', 'show', 'excludedportrange', 'protocol=udp'],
+        {
+          encoding: 'utf8',
+          timeout: 10_000,
+          windowsHide: true,
+        },
+      );
+      for (const m of text.matchAll(/^\s*(\d+)\s+(\d+)/gm))
+        reservedUdp.push([Number(m[1]), Number(m[2])]);
+    } catch {
+      // No list: pick any port, and a launch that hits a reserved one fails loudly.
+    }
+  }
+  return reservedUdp;
+}
+
+/** A port for the beacon of a test run, never inside a range Windows has reserved. */
 export function randomPort(): number {
-  return 42_000 + Math.floor(Math.random() * 6_000);
+  const reserved = reservedUdpRanges();
+  for (;;) {
+    const port = 42_000 + Math.floor(Math.random() * 6_000);
+    // The link port is the next one up: keep both clear.
+    if (!reserved.some(([from, to]) => port <= to && port + 1 >= from)) return port;
+  }
 }
 
 /** Open the chat with someone: the people are on the People rail, so go there and pick them. */

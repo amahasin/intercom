@@ -26,7 +26,14 @@ import type { MessageRepo } from './store/messages.ts';
 import { DiscoveryService } from './discovery/discovery.ts';
 import type { Identity } from './identity/identity.ts';
 import { verifyProfile } from './identity/profile.ts';
-import type { Clock, DiscoveryDriver, Logger, TimerHandle, Transport } from './interfaces.ts';
+import type {
+  Clock,
+  DiscoveryDriver,
+  DiscoveryReach,
+  Logger,
+  TimerHandle,
+  Transport,
+} from './interfaces.ts';
 import { LinkManager } from './link/link-manager.ts';
 import { PeerDirectory, type Peer } from './peers/directory.ts';
 import type { PresenceService } from './peers/presence.ts';
@@ -49,6 +56,12 @@ const SWEEP_INTERVAL_MS = 1_000;
 const REMOTE_REDIAL_MS = 60_000;
 /** New remote peers are passed on to local colleagues after this pause (bursts coalesce). */
 const SHARE_DELAY_MS = 2_000;
+/** Without the old beacon port: how long to let colleagues be heard before looking by address. */
+const FIRST_REDIAL_MS = 10_000;
+/** Colleagues seen within this long ago are looked for by their last address. */
+const REMEMBERED_WINDOW_MS = 14 * 24 * 3_600_000;
+/** At most this many are tried in one pass. */
+const REMEMBERED_REDIAL_MAX = 64;
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 export interface PeerNetworkOptions {
@@ -211,6 +224,7 @@ export class PeerNetwork {
         ...(options.presence.isInCall() && { inCall: true }),
         profileVer: identity.profile.version,
         since: options.presence.changedAt(),
+        ...(this.deaf && { deaf: true as const }),
       }),
       onBeacon: (beacon, spki, _key, from) => {
         const outcome = this.directory.onBeacon(beacon, spki, from.address);
@@ -218,15 +232,25 @@ export class PeerNetwork {
           this.o.onPeerOnlineChanged(outcome.peer);
           return;
         }
-        // Heard by multicast: on our subnet, so no keepalive over the link is needed.
-        this.local.add(beacon.userId);
-        this.remote.delete(beacon.userId);
+        if (beacon.deaf) {
+          // It hears no beacons (Windows reserved every beacon port there), so it cannot see us
+          // come and go: link to it, and keep it posted over the link as a colleague on another subnet.
+          this.local.delete(beacon.userId);
+          this.remote.add(beacon.userId);
+        } else {
+          // Heard by multicast: on our subnet, so no keepalive over the link is needed.
+          this.local.add(beacon.userId);
+          this.remote.delete(beacon.userId);
+        }
         if (outcome.profileStale) this.queueProfile(beacon.userId);
         if (outcome.cameOnline) {
           this.o.onPeerOnlineChanged(outcome.peer);
           this.envelopes.offer(beacon.userId);
         }
-        if (this.sync.hasPendingFor(beacon.userId) && !this.links.isReady(beacon.userId))
+        if (
+          (beacon.deaf || this.sync.hasPendingFor(beacon.userId)) &&
+          !this.links.isReady(beacon.userId)
+        )
           this.dial(beacon.userId);
         if (this.skewed.delete(beacon.userId)) this.o.onStatusChanged();
       },
@@ -243,11 +267,31 @@ export class PeerNetwork {
     this.sync.loadPending(this.directory.all().map((p) => p.userId));
     await this.links.start();
     this.discovery.start();
+    // Without the old beacon port, colleagues on older builds are not heard: the first look for
+    // them by the address we last knew waits until the others have had time to be heard.
+    if (this.limited) this.lastRedial = this.o.clock.now() - REMOTE_REDIAL_MS + FIRST_REDIAL_MS;
     this.sweepTimer = this.o.clock.setInterval(() => this.sweep(), SWEEP_INTERVAL_MS);
   }
 
   get linkPort(): number | null {
     return this.links.port;
+  }
+
+  /** Which beacon ports this PC could listen on (absent: all, as in tests). */
+  get discoveryReach(): DiscoveryReach | undefined {
+    return this.o.discovery.reach?.();
+  }
+
+  /** Could listen on no beacon port: hears no colleague's beacon. */
+  private get deaf(): boolean {
+    const reach = this.discoveryReach;
+    return reach !== undefined && reach.listening.length === 0;
+  }
+
+  /** Could not listen on the port that builds before 0.20.1 send to: they are not heard. */
+  private get limited(): boolean {
+    const reach = this.discoveryReach;
+    return reach !== undefined && !reach.legacy;
   }
 
   get clockSkewPeers(): number {
@@ -498,6 +542,7 @@ export class PeerNetwork {
         ...(this.o.presence.isInCall() && { inCall: true }),
         profileVer: this.o.identity.profile.version,
         since: this.o.presence.changedAt(),
+        ...(this.deaf && { deaf: true as const }),
       }),
     ).toString('utf8');
   }
@@ -610,6 +655,30 @@ export class PeerNetwork {
       if (peer?.address && peer.port && !this.links.isReady(userId))
         void this.links.ensureLink(userId, peer.address, peer.port);
     }
+    if (this.limited) this.redialRemembered();
+  }
+
+  /**
+   * Colleagues on builds before 0.20.1 send beacons to one port only, and this PC could not listen
+   * on it. Their beacons are not heard, so look for those seen lately at the address they had: one
+   * link brings the rest, as on another subnet. Newer colleagues are heard on the other ports.
+   */
+  private redialRemembered(): void {
+    const since = this.o.clock.now() - REMEMBERED_WINDOW_MS;
+    const candidates = this.directory
+      .all()
+      .filter(
+        (p) =>
+          !p.online &&
+          p.lastSeen >= since &&
+          p.address !== undefined &&
+          p.port !== undefined &&
+          IPV4.test(p.address) &&
+          !this.links.isReady(p.userId),
+      )
+      .sort((a, b) => b.lastSeen - a.lastSeen)
+      .slice(0, REMEMBERED_REDIAL_MAX);
+    for (const p of candidates) void this.links.ensureLink(p.userId, p.address!, p.port!);
   }
 
   async stop(): Promise<void> {

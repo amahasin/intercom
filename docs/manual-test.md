@@ -721,3 +721,10 @@ Needs a colleague's PC that is **set up for it**: Wake on LAN on in the BIOS/UEF
 - [ ] A password-protected Word file says it is protected and offers the default app. A damaged file says Office could not open it; the viewer shows a simpler view of a `.docx` or `.xlsx`.
 - [ ] A Word file with macros (`.docm`) is drawn and runs no macro.
 - [ ] On a PC without Office: a `.docx` shows the built-in drawing with "Office is not installed on this PC, so a simpler view is shown."
+
+### M6.31 Reserved ports
+
+- [ ] On a PC where `netsh int ipv4 show excludedportrange protocol=udp` lists a range containing 47800 (it happens after a restart on PCs with Docker, WSL or Hyper-V, and differs by PC and by boot), InterCom starts (no "bind EACCES"), and Settings > Diagnostics says it listens on 4 of 5 ports.
+- [ ] On that PC with another PC on 0.20.1: each sees the other online within a few seconds, and a status change shows on both.
+- [ ] On that PC with a colleague still on 0.20.0 who has chatted with it in the last 14 days: within about a minute the colleague shows online (their status changes are not followed until they update).
+- [ ] Nothing about ports is shown on the screen in these cases.
