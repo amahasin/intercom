@@ -351,7 +351,8 @@ Capabilities advertised in `hello`: `session.v1`, `profile.v1`, `sync.v1`, `typi
         "os",
         "arch"
       ]
-    }
+    },
+    "hardware": {}
   },
   "required": [
     "protocol",
@@ -15867,6 +15868,554 @@ Frames on the renderer's MessagePort. Commands go in as `req`, results come back
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {}
+}
+```
+
+#### `hardware.get` input
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "pattern": "^[a-z2-7]{32}$"
+    }
+  }
+}
+```
+
+#### `hardware.get` output
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "self": {
+      "type": "boolean"
+    },
+    "report": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cpu": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "vendor": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "socket": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "family": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "model": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "stepping": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "packages": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "cores": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "threads": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "baseMhz": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "busMhz": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "l1Kb": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1073741824
+            },
+            "l2Kb": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1073741824
+            },
+            "l3Kb": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1073741824
+            },
+            "instructions": {
+              "maxItems": 40,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 40
+              }
+            },
+            "virtualization": {
+              "type": "string",
+              "enum": [
+                "enabled",
+                "disabled",
+                "hypervisor"
+              ]
+            }
+          }
+        },
+        "system": {
+          "type": "object",
+          "properties": {
+            "manufacturer": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "model": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "family": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "chassis": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        },
+        "board": {
+          "type": "object",
+          "properties": {
+            "manufacturer": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "product": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "chipset": {
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 120
+              }
+            }
+          }
+        },
+        "bios": {
+          "type": "object",
+          "properties": {
+            "vendor": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "smbios": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "firmware": {
+              "type": "string",
+              "enum": [
+                "uefi",
+                "legacy"
+              ]
+            },
+            "secureBoot": {
+              "type": "boolean"
+            }
+          }
+        },
+        "memory": {
+          "type": "object",
+          "properties": {
+            "totalBytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "slots": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "maxBytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "ecc": {
+              "type": "boolean"
+            },
+            "modules": {
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "slot": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "bank": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "sizeBytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "type": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "formFactor": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "speedMts": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "configuredMts": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "manufacturer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "partNumber": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "voltageMv": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "graphics": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "vendor": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "vramBytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pciId": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "driver": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "driverDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "refreshHz": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "bitsPerPixel": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "maxCoreMhz": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "maxMemoryMhz": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "pcie": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "powerLimitW": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "vbios": {
+                "type": "string",
+                "maxLength": 40
+              }
+            }
+          }
+        },
+        "displays": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "maker": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "year": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "inches": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000
+              }
+            }
+          }
+        },
+        "drives": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "media": {
+                "type": "string",
+                "enum": [
+                  "ssd",
+                  "hdd",
+                  "scm",
+                  "other"
+                ]
+              },
+              "bus": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "firmware": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "health": {
+                "type": "string",
+                "enum": [
+                  "healthy",
+                  "warning",
+                  "unhealthy"
+                ]
+              }
+            }
+          }
+        },
+        "volumes": {
+          "maxItems": 26,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "drive": {
+                "type": "string",
+                "maxLength": 4
+              },
+              "fileSystem": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "freeBytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "drive"
+            ]
+          }
+        },
+        "network": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "speedMbps": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              }
+            }
+          }
+        },
+        "audio": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "battery": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "chargePercent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "designMwh": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "fullMwh": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            }
+          }
+        },
+        "os": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "release": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "build": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "arch": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "installed": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "bootAt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      },
+      "required": [
+        "at"
+      ]
+    },
+    "reportedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "self"
+  ]
 }
 ```
 

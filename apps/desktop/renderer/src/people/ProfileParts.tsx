@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Badge, Button, makeStyles, Text, tokens, Tooltip } from '@fluentui/react-components';
 import {
   Building16Regular,
+  ChevronRight16Regular,
   Copy16Regular,
   Desktop20Regular,
   Home16Regular,
@@ -15,6 +16,7 @@ import {
 import type { MachineInfo } from '@officemesh/protocol';
 import { core } from '../state.ts';
 import { strings } from '../strings.ts';
+import { HardwareDialog } from './HardwareDialog.tsx';
 import { joinedDate, tenure } from './tenure.ts';
 
 export const useProfileStyles = makeStyles({
@@ -166,6 +168,15 @@ export const useProfileStyles = makeStyles({
     background: tokens.colorPaletteDarkOrangeBackground2,
     color: tokens.colorPaletteDarkOrangeForeground2,
   },
+  // The Computer card's foot: when it was reported at the left, "Show more" at the right.
+  machineFoot: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: tokens.spacingHorizontalS,
+  },
+  showMore: { marginLeft: 'auto' },
   pictureButton: {
     border: 'none',
     background: 'transparent',
@@ -377,7 +388,8 @@ export function remoteDesktopText(remote: NonNullable<MachineInfo['remote']>): {
 
 /**
  * The computer card: name, address, system, hardware, InterCom's version and Remote Desktop use.
- * `online` false says the facts are from when the PC was last seen.
+ * `online` false says the facts are from when the PC was last seen. "Show more" opens the
+ * detailed hardware (M6.32) of `details.userId`'s PC, or of this PC without one.
  */
 export function MachineCard({
   machine,
@@ -386,6 +398,7 @@ export function MachineCard({
   versionNote,
   footnote,
   online = true,
+  details,
 }: {
   machine: MachineInfo | undefined;
   address: string | undefined;
@@ -393,10 +406,12 @@ export function MachineCard({
   versionNote?: { text: string; color: 'success' | 'informative' | 'warning' } | undefined;
   footnote?: string | undefined;
   online?: boolean;
+  details?: { userId?: string; name?: string } | undefined;
 }) {
   const s = useProfileStyles();
   const t = strings.personPage;
   const remote = machine?.remote ? remoteDesktopText(machine.remote) : undefined;
+  const [showMore, setShowMore] = useState(false);
   return (
     <Card icon={<Desktop20Regular />} title={t.computer} testId="person-machine">
       <dl className={s.facts}>
@@ -470,10 +485,36 @@ export function MachineCard({
           }
         />
       </dl>
-      {footnote && (
-        <Text size={200} className={s.muted}>
-          {footnote}
-        </Text>
+      {(footnote || details) && (
+        <div className={s.machineFoot}>
+          {footnote && (
+            <Text size={200} className={s.muted}>
+              {footnote}
+            </Text>
+          )}
+          {details && (
+            <Button
+              size="small"
+              appearance="secondary"
+              icon={<ChevronRight16Regular />}
+              iconPosition="after"
+              aria-label={strings.hardware.showMoreLabel}
+              onClick={() => setShowMore(true)}
+              className={s.showMore}
+              data-testid="machine-show-more"
+            >
+              {strings.hardware.showMore}
+            </Button>
+          )}
+        </div>
+      )}
+      {showMore && details && (
+        <HardwareDialog
+          userId={details.userId}
+          name={details.name}
+          online={online}
+          onClose={() => setShowMore(false)}
+        />
       )}
     </Card>
   );

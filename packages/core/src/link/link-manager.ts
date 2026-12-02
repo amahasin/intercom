@@ -1,6 +1,7 @@
 import {
   ABUSE_BAN_MS,
   CAPABILITIES,
+  HardwareReport,
   HelloBody,
   LINK_IDLE_CLOSE_MS,
   LINK_LIMITS,
@@ -44,6 +45,7 @@ interface Link {
   caps: Set<string>;
   peerApp: string;
   machine: MachineInfo | undefined;
+  hardware: HardwareReport | undefined;
   publicTeams: Array<{ teamId: string; name: string }>;
   openedAt: number;
   lastActivity: number;
@@ -69,6 +71,22 @@ export interface LinkManagerOptions {
   publicTeams?: () => Array<{ teamId: string; name: string }>;
   /** This PC's name, system and hardware, to advertise in `hello`. */
   machine?: () => MachineInfo | undefined;
+  /** This PC's detailed hardware report, to advertise in `hello` (M6.32). */
+  hardware?: () => HardwareReport | undefined;
+}
+
+/** A peer's hardware report: one this build cannot read is left out, the handshake still stands. */
+function readHardware(raw: unknown): HardwareReport | undefined {
+  if (raw === undefined) return undefined;
+  const parsed = HardwareReport.safeParse(raw);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** What a peer's `hello` said about its InterCom and its PC. */
+export interface PeerInfoReport {
+  app: string;
+  machine: MachineInfo | undefined;
+  hardware: HardwareReport | undefined;
 }
 
 /**
@@ -91,9 +109,7 @@ export class LinkManager {
   >();
   private readonly upListeners = new Set<(userId: string) => void>();
   private readonly downListeners = new Set<(userId: string, reason: string) => void>();
-  private readonly infoListeners = new Set<
-    (userId: string, info: { app: string; machine: MachineInfo | undefined }) => void
-  >();
+  private readonly infoListeners = new Set<(userId: string, info: PeerInfoReport) => void>();
   private readonly caps: readonly string[];
   private tick: TimerHandle | undefined;
   private nextId = 1;
@@ -153,21 +169,12 @@ export class LinkManager {
   refreshHello(): void {
     for (const link of this.links.values()) {
       if (!link.ready) continue;
-      this.sendRaw(link, 'hello', {
-        protocol: PROTOCOL_VERSION,
-        app: this.opts.appVersion.slice(0, 32),
-        userId: this.opts.selfId,
-        caps: [...this.caps],
-        ...this.advertisedTeams(),
-        ...this.advertisedMachine(),
-      });
+      this.sendRaw(link, 'hello', this.helloBody());
     }
   }
 
   /** Told whenever a peer's `hello` arrives (the first one, and any later refresh). */
-  onPeerInfo(
-    listener: (userId: string, info: { app: string; machine: MachineInfo | undefined }) => void,
-  ): () => void {
+  onPeerInfo(listener: (userId: string, info: PeerInfoReport) => void): () => void {
     this.infoListeners.add(listener);
     return () => this.infoListeners.delete(listener);
   }
@@ -308,6 +315,7 @@ export class LinkManager {
       caps: new Set(),
       peerApp: '',
       machine: undefined,
+      hardware: undefined,
       publicTeams: [],
       openedAt: now,
       lastActivity: now,
@@ -325,20 +333,34 @@ export class LinkManager {
         if (this.links.get(userId) === link) this.drop(link, reason, true);
       }),
     );
-    this.sendRaw(link, 'hello', {
+    this.sendRaw(link, 'hello', this.helloBody());
+  }
+
+  private helloBody(): HelloBody {
+    return {
       protocol: PROTOCOL_VERSION,
       app: this.opts.appVersion.slice(0, 32),
       userId: this.opts.selfId,
       caps: [...this.caps],
       ...this.advertisedTeams(),
       ...this.advertisedMachine(),
-    });
+      ...this.advertisedHardware(),
+    };
   }
 
   private advertisedMachine(): { machine?: MachineInfo } {
     try {
       const machine = this.opts.machine?.();
       return machine ? { machine } : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private advertisedHardware(): { hardware?: HardwareReport } {
+    try {
+      const hardware = this.opts.hardware?.();
+      return hardware ? { hardware } : {};
     } catch {
       return {};
     }
@@ -423,9 +445,10 @@ export class LinkManager {
         if (hello.success && hello.data.userId === link.userId) {
           link.publicTeams = hello.data.publicTeams ?? [];
           link.machine = hello.data.machine;
+          link.hardware = readHardware(hello.data.hardware);
           link.peerApp = hello.data.app;
           for (const l of this.infoListeners)
-            l(link.userId, { app: link.peerApp, machine: link.machine });
+            l(link.userId, { app: link.peerApp, machine: link.machine, hardware: link.hardware });
         }
         return;
       }
@@ -490,12 +513,13 @@ export class LinkManager {
     link.peerApp = hello.data.app;
     link.publicTeams = hello.data.publicTeams ?? [];
     link.machine = hello.data.machine;
+    link.hardware = readHardware(hello.data.hardware);
     link.lastPong = this.opts.clock.now();
     this.failures.delete(link.userId);
     this.settleWaiters(link.userId, true);
     for (const l of this.upListeners) l(link.userId);
     for (const l of this.infoListeners)
-      l(link.userId, { app: link.peerApp, machine: link.machine });
+      l(link.userId, { app: link.peerApp, machine: link.machine, hardware: link.hardware });
   }
 
   private ban(link: Link, reason: string): void {

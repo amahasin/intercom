@@ -315,6 +315,7 @@ function Page({ person }: { person: PersonView }) {
               appVersion={person.appVersion}
               versionNote={versionNote}
               online={person.online}
+              details={{ userId: person.userId, name }}
               footnote={
                 person.infoAt !== undefined ? t.reported(relativeAgo(person.infoAt)) : t.notReported
               }

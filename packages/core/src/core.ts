@@ -18,6 +18,7 @@ import {
   type LinkPreview,
   type ManualPresenceState,
   type PresenceState,
+  type HardwareReport,
   type MachineInfo,
   type Member,
   type MsgRef,
@@ -44,6 +45,7 @@ import type {
   AppInfo,
   ConversationView,
   FileStatus,
+  HardwareView,
   IdentityView,
   IpcEventName,
   IpcEventPayload,
@@ -62,6 +64,7 @@ import type {
 import { RemoteDesktopAddress } from '@officemesh/protocol/ipc';
 import { AssistManager, type RemoteAssistHost } from './assist/manager.ts';
 import { describeGraphics, describeThisMachine, localAddresses } from './peers/machine.ts';
+import { describeHardware, sameHardware } from './peers/hardware.ts';
 import {
   localNetworks,
   normalizeMac,
@@ -140,6 +143,11 @@ const RUNNING_MARK_MS = 30_000;
 const POLL_SWEEP_MS = 10_000;
 /** How often Remote Desktop use of this PC is looked at (a colleague's page is never staler). */
 const REMOTE_LOOK_MS = 10_000;
+/**
+ * How often the detailed hardware is read again (M6.32). Hardware rarely changes while a PC is
+ * on, but free space on the drives and the driver versions do, and the app runs for weeks.
+ */
+const HARDWARE_LOOK_MS = 6 * 3_600_000;
 const POLL_LONGEST_MS = 366 * 24 * 3_600_000;
 /** How many wanted downloads a restart picks up again. */
 const RESUME_DOWNLOADS = 200;
@@ -213,6 +221,11 @@ export interface HostServices {
   remoteSessions?(): Promise<RemoteDesktop['sessions']>;
   /** The names of this PC's display adapters (graphics cards). Absent or throwing: not shown. */
   graphics?(): Promise<string[]>;
+  /**
+   * What Windows' inventory says about this PC's hardware, as raw JSON (read by
+   * `describeHardware`). Absent or throwing: "Show more" says this PC cannot tell (M6.32).
+   */
+  hardware?(): Promise<unknown>;
   /** Start Windows' Remote Desktop Connection to a PC, signed in with `login` when there is one. */
   remoteDesktop?: RemoteDesktopHost;
   /** Draws Word, Excel and PowerPoint files with the programs that made them (M6.30). Absent: not offered. */
@@ -403,6 +416,10 @@ export class Core {
   private remote: RemoteDesktop | undefined;
   private remoteTimer: TimerHandle | undefined;
   private looking = false;
+  /** The detailed hardware behind "Show more" (M6.32), once read; told to colleagues in `hello`. */
+  private hardwareReport: HardwareReport | undefined;
+  private hardwareTimer: TimerHandle | undefined;
+  private readingHardware = false;
   /** Remote help with a colleague (M6.18). */
   assist: AssistManager | undefined;
   readonly callHistory: CallRepo;
@@ -548,6 +565,10 @@ export class Core {
       core.pollsCheckedAt = core.awaySince - 60_000;
       core.pollTimer = clock.setInterval(() => core!.closeDuePolls(), POLL_SWEEP_MS);
       void core.lookAtGraphics();
+      if (options.host?.hardware) {
+        void core.lookAtHardware();
+        core.hardwareTimer = clock.setInterval(() => void core!.lookAtHardware(), HARDWARE_LOOK_MS);
+      }
       core.notifyTray();
       if (options.host?.remoteSessions) {
         void core.lookAtRemoteDesktop();
@@ -590,6 +611,43 @@ export class Core {
     } catch (err) {
       this.logger.debug('could not look at the graphics card', { err: String(err) });
     }
+  }
+
+  /**
+   * Read this PC's detailed hardware (M6.32) and tell colleagues when it changed. The first read
+   * is at start; a later one that differs only in when it was read is kept without a new `hello`.
+   */
+  private async lookAtHardware(): Promise<void> {
+    const ask = this.options.host?.hardware;
+    if (!ask || this.readingHardware) return;
+    this.readingHardware = true;
+    try {
+      const report = describeHardware(await ask.call(this.options.host), this.clock.now());
+      if (!report || this.closed) return;
+      const changed = !sameHardware(report, this.hardwareReport);
+      this.hardwareReport = report;
+      if (changed) this.network?.links.refreshHello();
+    } catch (err) {
+      this.logger.debug('could not read the hardware', { err: String(err) });
+    } finally {
+      this.readingHardware = false;
+    }
+  }
+
+  /**
+   * The detailed hardware report behind "Show more": this PC's (no `userId`, or one's own), or
+   * what a colleague's PC last told this one. Absent: not read yet, or an older InterCom.
+   */
+  hardwareView(userId?: string): HardwareView {
+    if (userId === undefined || userId === this.identity.userId) {
+      return { self: true, ...(this.hardwareReport && { report: this.hardwareReport }) };
+    }
+    const info = this.network?.directory.get(userId)?.info;
+    return {
+      self: false,
+      ...(info?.hardware && { report: info.hardware }),
+      ...(info && { reportedAt: info.at }),
+    };
   }
 
   /**
@@ -666,6 +724,7 @@ export class Core {
       onStatusChanged: () => this.emitNetworkStatusIfChanged(),
       publicTeams: () => this.publicTeams(),
       machine: () => this.machine(),
+      hardware: () => this.hardwareReport,
     });
     this.network = network;
     this.transfers = new TransferManager({
@@ -3929,6 +3988,7 @@ export class Core {
     if (this.reminderTimer) this.clock.clearInterval(this.reminderTimer);
     if (this.pollTimer) this.clock.clearInterval(this.pollTimer);
     if (this.remoteTimer) this.clock.clearInterval(this.remoteTimer);
+    if (this.hardwareTimer) this.clock.clearInterval(this.hardwareTimer);
     if (this.runningTimer) this.clock.clearInterval(this.runningTimer);
     // A clean stop is the most exact "last ran" there is.
     this.markRunning();

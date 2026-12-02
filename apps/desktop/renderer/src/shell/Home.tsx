@@ -85,6 +85,7 @@ export function Home() {
               address={info.addresses?.join(', ')}
               appVersion={info.appVersion}
               footnote={strings.home.machineNote}
+              details={{}}
             />
 
             <Card icon={<Person20Regular />} title={t.status} testId="own-status">

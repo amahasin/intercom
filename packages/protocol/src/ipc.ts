@@ -19,6 +19,7 @@ import {
 } from './events.ts';
 import { ManualPresenceState, PresenceState } from './presence.ts';
 import { ProfileEdit } from './profile.ts';
+import { HardwareReport } from './hardware.ts';
 import {
   AssistKind,
   AssistSessionId,
@@ -129,6 +130,20 @@ export const PersonView = z.object({
   hidden: z.boolean(),
 });
 export type PersonView = z.infer<typeof PersonView>;
+
+/**
+ * The detailed hardware behind "Show more" on a Computer card (M6.32). Asked for when the dialog
+ * opens, never part of `PersonView` (the people list would carry it for everyone).
+ */
+export const HardwareView = z.object({
+  /** This PC's own report (the welcome page), or a colleague's. */
+  self: z.boolean(),
+  /** Absent: not read yet (this PC), or never reported (a colleague on an older InterCom). */
+  report: HardwareReport.optional(),
+  /** A colleague: when their PC last told this one about itself. */
+  reportedAt: EpochMs.optional(),
+});
+export type HardwareView = z.infer<typeof HardwareView>;
 
 /**
  * Where a colleague's PC is reached with Windows' Remote Desktop Connection: an IPv4 address or a
@@ -961,6 +976,8 @@ export const ipcCommands = {
   /** Take offline colleagues off the people list (or put one back). Chats are not touched. */
   /** A colleague's page is open: make sure their latest facts are here (connects if needed). */
   'people.refresh': { input: z.object({ userId: UserId }), output: z.object({}) },
+  /** The detailed hardware of a colleague's PC, or of this one without `userId` (M6.32). */
+  'hardware.get': { input: z.object({ userId: UserId.optional() }), output: HardwareView },
   'people.hide': {
     input: z.object({ userIds: z.array(UserId).min(1).max(1_000), hidden: z.boolean() }),
     output: z.array(PersonView),

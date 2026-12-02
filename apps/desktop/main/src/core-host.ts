@@ -19,6 +19,7 @@ import { ScreenSource, type IpcFrame } from '@officemesh/protocol/ipc';
 import type { CoreToMain, HostNetworkMessage, HostRequest, MainToCore } from './host-protocol.ts';
 import { FakeAssistHost, HelperHost, fakeRemoteSessions, remoteSessions } from './remote-assist.ts';
 import { graphicsAdapters } from './graphics.ts';
+import { hardwareInventory } from './hardware.ts';
 import { fakeWakeSender } from './remote-desktop.ts';
 import { fakeOffice, officeApps, officeToPdf } from './office-pdf.ts';
 import { fakeRemoteDesktop, windowsRemoteDesktop } from './remote-desktop.ts';
@@ -128,6 +129,7 @@ const hostServices: HostServices = {
   runInstaller: (path) => send({ kind: 'run-installer', path }),
   relaunch: () => send({ kind: 'relaunch' }),
   graphics: graphicsAdapters,
+  hardware: hardwareInventory,
   tray: (state) => send({ kind: 'tray', ...state }),
 };
 

@@ -4,6 +4,7 @@ import {
   PeersExchangeBody,
   REMOTE_KEEPALIVE_MS,
   SignedProfile,
+  type HardwareReport,
   type KnownPeer,
   type MachineInfo,
   type PresenceState,
@@ -87,6 +88,8 @@ export interface PeerNetworkOptions {
   publicTeams?: () => Array<{ teamId: string; name: string }>;
   /** This PC's name, system and hardware, told to colleagues in `hello`. */
   machine?: () => MachineInfo | undefined;
+  /** This PC's detailed hardware report, told to colleagues in `hello` (M6.32). */
+  hardware?: () => HardwareReport | undefined;
 }
 
 /**
@@ -138,10 +141,12 @@ export class PeerNetwork {
       logger,
       ...(options.publicTeams && { publicTeams: options.publicTeams }),
       ...(options.machine && { machine: options.machine }),
+      ...(options.hardware && { hardware: options.hardware }),
     });
     // Remember what each colleague says about their InterCom and PC.
     this.links.onPeerInfo((userId, info) => {
-      if (this.directory.get(userId)) this.directory.setInfo(userId, info.app, info.machine);
+      if (this.directory.get(userId))
+        this.directory.setInfo(userId, info.app, info.machine, info.hardware);
     });
     // Learn the peer's key before any of its messages are handled.
     this.links.onLinkUp((userId) => this.onLinkUp(userId));

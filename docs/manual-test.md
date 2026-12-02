@@ -728,3 +728,13 @@ Needs a colleague's PC that is **set up for it**: Wake on LAN on in the BIOS/UEF
 - [ ] On that PC with another PC on 0.20.1: each sees the other online within a few seconds, and a status change shows on both.
 - [ ] On that PC with a colleague still on 0.20.0 who has chatted with it in the last 14 days: within about a minute the colleague shows online (their status changes are not followed until they update).
 - [ ] Nothing about ports is shown on the screen in these cases.
+
+### M6.32 Show more (detailed hardware)
+
+- [ ] On your welcome page, the Computer card has **Show more** at its foot. Right after InterCom starts it may say it is still reading this PC's hardware; within a few seconds the dialog fills in by itself.
+- [ ] The four tiles: cores and threads with the processor's name, memory with DDR type and speed, the main graphics card's video memory (12 GB for a 12 GB card, not 4 GB), and the drives' total with how many SSDs and hard disks.
+- [ ] Compare each tab with CPU-Z on the same PC: Processor (name, socket, family/model/stepping, cores, threads, caches, instructions), Mainboard (board model, chipset, BIOS version and date), Memory (one panel per module: size, DDR type, maker, part number, speed), Graphics (each real card; on NVIDIA also clocks, PCIe link and VBIOS). The values agree, apart from what CPU-Z reads with its driver (timings, temperatures, live clocks), which InterCom does not show.
+- [ ] Storage lists each drive (SSD or hard disk, NVMe or SATA, health) and each volume's free space; Devices lists the displays (with their size in inches), network cards with link speed, and sound devices; on a laptop also the battery's charge and wear. System shows the Windows edition, version and build.
+- [ ] On a colleague's page (they are on this version), **Show more** shows their PC. Shut their InterCom: the dialog still opens, says they are offline and shows what their PC last reported.
+- [ ] A colleague on an older version: the dialog says their version does not report it.
+- [ ] **Copy as text**, paste into Notepad: the title, the tiles and every tab, one line per value.

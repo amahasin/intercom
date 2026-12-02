@@ -1,6 +1,7 @@
 import type { KeyObject } from 'node:crypto';
 import {
   BEACON_INTERVAL_MS,
+  HardwareReport,
   isCalendarDay,
   isWorkplace,
   MachineInfo,
@@ -55,6 +56,8 @@ export interface Peer {
 export interface PeerInfo {
   app: string;
   machine?: MachineInfo | undefined;
+  /** The detailed report behind "Show more" (M6.32). Kept here, never put in `PersonView`. */
+  hardware?: HardwareReport | undefined;
   at: number;
 }
 
@@ -78,13 +81,20 @@ export interface DirectoryOptions {
 function readInfo(json: string | null | undefined): PeerInfo | undefined {
   if (!json) return undefined;
   try {
-    const raw = JSON.parse(json) as { app?: unknown; machine?: unknown; at?: unknown };
+    const raw = JSON.parse(json) as {
+      app?: unknown;
+      machine?: unknown;
+      hardware?: unknown;
+      at?: unknown;
+    };
     if (typeof raw.app !== 'string' || typeof raw.at !== 'number') return undefined;
     const machine = MachineInfo.safeParse(raw.machine);
+    const hardware = HardwareReport.safeParse(raw.hardware);
     return {
       app: raw.app.slice(0, 32),
       at: raw.at,
       ...(machine.success && { machine: machine.data }),
+      ...(hardware.success && { hardware: hardware.data }),
     };
   } catch {
     return undefined;
@@ -332,14 +342,23 @@ export class PeerDirectory {
   }
 
   /** A colleague's `hello` told us their version and PC: keep it, and tell the UI if it changed. */
-  setInfo(userId: string, app: string, machine: MachineInfo | undefined): void {
+  setInfo(
+    userId: string,
+    app: string,
+    machine: MachineInfo | undefined,
+    reported?: HardwareReport,
+  ): void {
     const peer = this.peers.get(userId);
     if (!peer) return;
     const before = peer.info;
+    // A PC links up before it has read its hardware (that takes seconds): a `hello` without the
+    // report keeps the one already here, unless they changed version (an older one has none).
+    const hardware = reported ?? (before?.app === app ? before.hardware : undefined);
     if (
       before &&
       before.app === app &&
-      JSON.stringify(before.machine) === JSON.stringify(machine)
+      JSON.stringify(before.machine) === JSON.stringify(machine) &&
+      JSON.stringify(before.hardware) === JSON.stringify(hardware)
     ) {
       // The same facts again: they are confirmed as of now ("Reported just now"), and a page that
       // is open hears of it once the old time has grown stale enough to matter.
@@ -352,7 +371,12 @@ export class PeerDirectory {
       }
       return;
     }
-    peer.info = { app, ...(machine && { machine }), at: this.opts.clock.now() };
+    peer.info = {
+      app,
+      ...(machine && { machine }),
+      ...(hardware && { hardware }),
+      at: this.opts.clock.now(),
+    };
     this.opts.repo.setInfo(userId, JSON.stringify(peer.info));
     this.markDirty(userId);
   }

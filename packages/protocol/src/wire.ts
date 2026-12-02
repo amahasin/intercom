@@ -233,6 +233,12 @@ export const HelloBody = z.object({
     .optional(),
   /** This PC's name, system and hardware (newer builds; shown on the colleague's page). */
   machine: MachineInfo.optional(),
+  /**
+   * The detailed hardware report (`HardwareReport`, M6.32 and later; the Computer card's "Show
+   * more"). Read with `HardwareReport.safeParse` on its own: one this build cannot read is
+   * ignored, it never fails the handshake.
+   */
+  hardware: z.unknown().optional(),
 });
 export type HelloBody = z.infer<typeof HelloBody>;
 
