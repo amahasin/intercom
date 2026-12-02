@@ -1,7 +1,7 @@
 {
   "name": "@officemesh/desktop",
   "private": true,
-  "version": "0.20.1",
+  "version": "0.20.2",
   "license": "MIT",
   "productName": "InterCom",
   "description": "InterCom desktop app",

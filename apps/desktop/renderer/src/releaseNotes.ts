@@ -15,6 +15,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.20.2',
+    added: [
+      {
+        title: 'Every PC’s hardware in detail',
+        text: '“Show more” on the Computer card opens the PC’s hardware about as CPU-Z shows it: processor, mainboard, each memory module, graphics, drives and displays, with a summary for comparing PCs at a glance. A colleague’s shows once they have this version too.',
+      },
+    ],
+    improved: [],
+    fixed: [],
+  },
+  {
     version: '0.20.1',
     added: [],
     improved: [],
